@@ -13,8 +13,12 @@ updates:
       prefix: "build"
       include: "scope"
     groups:
-      dev-dependencies:
-        dependency-type: "development"
+      python-dependencies:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   - package-ecosystem: "github-actions"
     directory: "/"
