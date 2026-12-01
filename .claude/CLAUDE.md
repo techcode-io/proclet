@@ -65,8 +65,10 @@ No runtime dependencies - keep it that way.
   `uv sync --locked` + `uv run poe lint`), `test` (matrix ubuntu/macos/windows x Python
   3.12 to 3.15, `uv sync --locked` + `uv run poe test`) and `build` (ubuntu/3.12, `uv build`,
   uploads the `dist` artifact). Keep `uv.lock` committed and in sync.
-- Actions are pinned by commit SHA with the version in a trailing comment
-  (`uses: actions/checkout@<sha> # v7.0.1`); bump both together.
+- Trusted actions (`actions/*`, `techcode-io/github-actions/*`) are pinned by major tag
+  (`actions/checkout@v7`, `techcode-io/github-actions/setup-uv@setup-uv/v1`). Other
+  third-party actions stay pinned by commit SHA with the version in a trailing comment
+  (`pypa/gh-action-pypi-publish@<sha> # v1.14.3`); bump both together.
 - Releases are cut by manually dispatching two workflows on `main`, each running a
   `poe` task of `scripts/release.py` (runs `git`, `uv` and `gh` through `proclet` itself):
   1. `pre-release.yml` (input: `X.Y.Z`) runs `release:pre`: refuses an empty
