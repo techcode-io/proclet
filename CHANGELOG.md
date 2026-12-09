@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Command.output()` and `Command.aoutput()` run the command and return its captured stdout,
+  stderr and exit code as a `ProcessOutput`, without setting up a `StringIO`.
+- `ErrorReturnCode.stderr` holds the captured stderr when raised by `output()`/`aoutput()`,
+  and the message includes it.
+
 ## [0.1.2] - 2026-11-27
 
 ### Added

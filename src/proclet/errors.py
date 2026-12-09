@@ -27,18 +27,25 @@ class ErrorReturnCode(Exception):
     Attributes:
         cmd: the command line, binary path followed by its arguments.
         exit_code: the process' exit code (negative signal number if killed).
+        stderr: the process' stderr when captured by `output()`/`aoutput()`,
+            otherwise None.
     """
 
-    def __init__(self, cmd: str, exit_code: int) -> None:
+    def __init__(self, cmd: str, exit_code: int, stderr: str | None = None) -> None:
         """Init exception.
 
         Args:
             cmd: the command line, binary path followed by its arguments.
             exit_code: the process' exit code.
+            stderr: the captured stderr, appended to the message when not blank.
         """
-        super().__init__(f"Command '{cmd}' returned exit code {exit_code}")
+        message = f"Command '{cmd}' returned exit code {exit_code}"
+        if stderr and stderr.strip():
+            message += f": {stderr.strip()}"
+        super().__init__(message)
         self.cmd: str = cmd
         self.exit_code: int = exit_code
+        self.stderr: str | None = stderr
 
 
 class TimeoutException(Exception):

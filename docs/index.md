@@ -100,7 +100,7 @@ Command("pg_dump").args("shop").stderr(to_log).timeout(600).pipe(
   </div>
   <div class="pc-capability">
     <dt><span class="pc-emoji" aria-hidden="true">📤</span>Output where you want it</dt>
-    <dd>Send each line to a logger as it is written, or to a file, a <code>StringIO</code> or a <code>BytesIO</code>. <a href="./recipes/stream-output-to-logger">Stream to a logger</a></dd>
+    <dd>Get stdout, stderr and the exit code back with <code>output()</code>, or send each line to a logger as it is written, to a file or a <code>BytesIO</code>. <a href="./recipes/stream-output-to-logger">Stream to a logger</a></dd>
   </div>
   <div class="pc-capability">
     <dt><span class="pc-emoji" aria-hidden="true">📥</span>Input from anything</dt>

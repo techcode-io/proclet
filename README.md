@@ -48,13 +48,11 @@ pipenv install proclet
 
 ```python
 import asyncio
-from io import StringIO
 from proclet import Command
 
 # Run a command and capture its output.
-out = StringIO()
-Command("git").args("rev-parse", "HEAD").stdout(out).timeout(10).exec()
-print(out.getvalue().strip())
+head = Command("git").args("rev-parse", "HEAD").timeout(10).output()
+print(head.stdout.strip())
 
 # Chain commands through raw OS pipes, no shell involved.
 Command("git").args("log", "--format=%an").pipe(
@@ -75,6 +73,7 @@ asyncio.run(Command("git").args("fetch", "--all").inherit_out().aexec())
 
 - **Fluent and typed**: configure a command through a chainable API, checked by your type checker.
 - **Sync and async**: run the same `Command` with `exec()` or `await aexec()`.
+- **Output in one call**: `output()` returns stdout, stderr and the exit code; a failure carries its stderr.
 - **Output anywhere**: redirect to files, file objects, `StringIO`/`BytesIO` or a callable receiving each line.
 - **Input from anywhere**: feed stdin from a string, bytes, a file object or a queue.
 - **Shell-free pipelines**: chain commands through raw OS pipes, safe for binary payloads.
@@ -168,7 +167,8 @@ The [documentation site](https://techcode-io.github.io/proclet/) covers every fe
 
 - [How to run a command](https://techcode-io.github.io/proclet/guide/running-commands#run-a-command)
 - [How to handle failures](https://techcode-io.github.io/proclet/guide/running-commands#handle-failures)
-- [How to capture and stream output](https://techcode-io.github.io/proclet/guide/input-output#capture-and-stream-output)
+- [How to capture output](https://techcode-io.github.io/proclet/guide/input-output#capture-output)
+- [How to redirect and stream output](https://techcode-io.github.io/proclet/guide/input-output#redirect-and-stream-output)
 - [How to feed stdin](https://techcode-io.github.io/proclet/guide/input-output#feed-stdin)
 - [How to run a command in the background](https://techcode-io.github.io/proclet/guide/running-commands#run-a-command-in-the-background)
 - [How to run commands with asyncio](https://techcode-io.github.io/proclet/guide/asyncio#run-commands-with-asyncio)

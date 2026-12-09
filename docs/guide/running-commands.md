@@ -5,16 +5,15 @@ Run a command, react to failures and start long-running processes.
 ## Run a command
 
 ```python
-from io import StringIO
 from proclet import Command
 
-out = StringIO()
-Command("git").args("status", "--short").stdout(out).exec()
-print(out.getvalue())
+Command("git").args("fetch", "--all").inherit_out().exec()
+print(Command("git").args("status", "--short").output().stdout)
 ```
 
 - A command is configured with chainable setters, then run with `exec()`. Called without a value, most setters return the current one: `cmd.args()`, `cmd.env()`, `cmd.cwd()`...
 - `exec()` waits for completion and returns the finished `subprocess.Popen`.
+- `output()` runs it the same way and returns its captured output: see [Capture output](./input-output#capture-output).
 - Unless redirected, stdin reads from the null device and the output is discarded.
 
 ## Handle failures
@@ -41,7 +40,7 @@ except TimeoutException as err:
 ```
 
 - `CommandNotFound` is raised at construction for a name missing from `PATH`; a `Path` is only checked when the command runs.
-- `ErrorReturnCode` is raised for an exit code outside `ok_exit_codes(...)` (default: only `0`). A process killed by a signal reports a negative exit code.
+- `ErrorReturnCode` is raised for an exit code outside `ok_exit_codes(...)` (default: only `0`). A process killed by a signal reports a negative exit code. Raised by `output()`, it also carries the captured stderr in `err.stderr` and in its message.
 - `TimeoutException` is raised once `timeout(...)` elapses; the process is terminated first.
 - `proclet` never logs, prints or exits on its own: the caller decides what a failure means.
 

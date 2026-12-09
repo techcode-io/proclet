@@ -2,18 +2,37 @@
 
 Redirect stdout and stderr anywhere and feed stdin from any source.
 
-## Capture and stream output
+## Capture output
+
+```python
+from proclet import Command, ErrorReturnCode
+
+head = Command("git").args("log", "-1", "--format=%H").output()
+print(head.stdout.strip())
+
+diff = Command("git").args("diff", "--quiet").ok_exit_codes(0, 1).output()
+print("dirty" if diff.exit_code == 1 else "clean")
+
+try:
+    Command("git").args("checkout", "missing-branch").output()
+except ErrorReturnCode as err:
+    print(err.stderr)
+```
+
+- `output()` runs the command, waits for it and returns a `ProcessOutput`: `stdout` and `stderr` decoded as UTF-8 (invalid bytes replaced), and the `exit_code`. `aoutput()` is its `asyncio` counterpart.
+- It runs a copy of the command: stdout and stderr redirects set on it are ignored, and it stays unchanged for the next run. Stdin, timeout, exit codes, env... apply as with `exec()`.
+- A failure raises `ErrorReturnCode` with the captured stderr in `stderr` and in its message.
+- Both streams are kept in memory: for large or binary output, use a redirect below.
+
+## Redirect and stream output
 
 ```python
 import logging
-from io import BytesIO, StringIO
+from io import BytesIO
 from pathlib import Path
 from proclet import Command, strip_redirect
 
 log = logging.getLogger(__name__)
-
-text = StringIO()
-Command("git").args("log", "-1", "--format=%H").stdout(text).exec()
 
 raw = BytesIO()
 Command("git").args("show", "HEAD:logo.png").stdout(raw).exec()

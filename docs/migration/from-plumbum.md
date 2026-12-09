@@ -25,7 +25,7 @@ those, keep plumbum for them; `proclet` only runs local processes.
 
 | plumbum | `proclet` |
 |---|---|
-| `local["git"]("status")` returns stdout as `str` | `Command("git").args("status").stdout(out).exec()`, with `out = StringIO()` |
+| `local["git"]("status")` returns stdout as `str` | `Command("git").args("status").output().stdout` |
 | `local["git"]["log", "--oneline"]` | `Command("git").args("log", "--oneline")` |
 | `local[Path("/opt/bin/tool")]` | `Command(Path("/opt/bin/tool"))` |
 | `cmd.run(retcode=(0, 2))` | `.ok_exit_codes(0, 2).exec()` |
@@ -45,21 +45,13 @@ those, keep plumbum for them; `proclet` only runs local processes.
 
 ## Getting output back
 
-Calling a plumbum command returns its stdout. In `proclet`, collect it in a `StringIO`,
-or wrap that in a helper:
+Calling a plumbum command returns its stdout. In `proclet`, `output()` returns the
+captured stdout, stderr and exit code:
 
 ```python
-from io import StringIO
 from proclet import Command
 
-
-def output(cmd: Command) -> str:
-    out = StringIO()
-    cmd.stdout(out).exec()
-    return out.getvalue()
-
-
-files = output(Command("git").args("ls-files")).splitlines()
+files = Command("git").args("ls-files").output().stdout.splitlines()
 ```
 
 `cmd & TEE` (show the output *and* keep it) becomes a callable doing both:
@@ -94,18 +86,16 @@ except ProcessExecutionError as err:
 
 ```python
 # proclet
-from io import StringIO
 from proclet import Command, ErrorReturnCode
 
-errors = StringIO()
 try:
-    Command("make").args("build").stderr(errors).exec()
+    Command("make").args("build").output()
 except ErrorReturnCode as err:
-    print(err.exit_code, errors.getvalue())
+    print(err.exit_code, err.stderr)
 ```
 
 `ProcessExecutionError` carries the captured `stdout`/`stderr`; `ErrorReturnCode` carries
-`exit_code` and `cmd`: capture the streams you need with a redirect.
+`exit_code` and `cmd`, plus the decoded `stderr` when run with `output()`.
 
 ## Working directory and environment
 
