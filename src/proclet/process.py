@@ -11,6 +11,7 @@ import sys
 from asyncio import Task, create_task, gather
 from collections.abc import AsyncIterator, Iterator, Sequence
 from contextlib import suppress
+from io import StringIO
 from pathlib import Path
 from threading import Thread
 from typing import IO, NamedTuple, Protocol, Self, overload
@@ -35,6 +36,20 @@ type AsyncProcess = asyncio.subprocess.Process
 
 type Process = SyncProcess | AsyncProcess
 """Any process spawned by a `Command`, as passed to `ProcessObserver` hooks."""
+
+
+class ProcessOutput(NamedTuple):
+    """Result of `Command.output()` / `Command.aoutput()`.
+
+    Attributes:
+        stdout: the captured stdout, decoded as UTF-8 (invalid bytes replaced).
+        stderr: the captured stderr, decoded the same way.
+        exit_code: the process' exit code, one of the command's `ok_exit_codes`.
+    """
+
+    stdout: str
+    stderr: str
+    exit_code: int
 
 
 class _PipelineStage(NamedTuple):
@@ -851,6 +866,52 @@ class Command:
             )
             return process
 
+    def _capture(self) -> tuple[Command, StringIO, StringIO]:
+        """Copy this command with stdout and stderr redirected to fresh buffers.
+
+        Returns:
+            the copy, its stdout buffer and its stderr buffer.
+        """
+        out, err = StringIO(), StringIO()
+        return self.copy().stdout(out).stderr(err), out, err
+
+    @staticmethod
+    def _with_stderr(error: ErrorReturnCode, err: StringIO) -> ErrorReturnCode:
+        """Rebuild a failure raised by a capturing run so it carries the stderr.
+
+        Args:
+            error: the failure raised by the run.
+            err: the buffer stderr was captured into.
+        Returns:
+            the same failure, with `stderr` set and in the message.
+        """
+        return ErrorReturnCode(error.cmd, error.exit_code, stderr=err.getvalue())
+
+    def output(self) -> ProcessOutput:
+        """Run the command, wait for it and return its captured output.
+
+        Runs a copy of the command with stdout and stderr redirected to
+        in-memory buffers, replacing any redirect set on them: this command is
+        left untouched. Everything else (stdin, timeout, `ok_exit_codes`...)
+        applies as with `exec()`. Both streams are kept in memory, so prefer a
+        redirect for large outputs. See `aoutput()` for the asyncio equivalent.
+
+        Returns:
+            the decoded stdout and stderr, and the exit code.
+        Raises:
+            CommandNotFound: if the binary can't be found.
+            ErrorReturnCode: if the process exits with a code outside
+                `ok_exit_codes`; its `stderr` holds the captured stderr.
+            TimeoutException: if the configured timeout elapses.
+            TypeError: if stdin is an `asyncio.Queue`.
+        """
+        cmd, out, err = self._capture()
+        try:
+            process = cmd.exec()
+        except ErrorReturnCode as error:
+            raise self._with_stderr(error, err) from None
+        return ProcessOutput(out.getvalue(), err.getvalue(), process.returncode)
+
     def pipe(self, other: Command) -> SyncProcess:
         """Run this command and pipe its stdout directly into `other`'s stdin, then run
         `other` and wait for both processes to complete.
@@ -1310,6 +1371,27 @@ class Command:
         else:
             self._areap_in_background(process, io_tasks, opened_files, self.__observers)
             return process
+
+    async def aoutput(self) -> ProcessOutput:
+        """Run the command with asyncio and return its captured output, the
+        async equivalent of `output()`.
+
+        Returns:
+            the decoded stdout and stderr, and the exit code.
+        Raises:
+            CommandNotFound: if the binary can't be found.
+            ErrorReturnCode: if the process exits with a code outside
+                `ok_exit_codes`; its `stderr` holds the captured stderr.
+            TimeoutException: if the configured timeout elapses.
+            TypeError: if stdin is a `queue.Queue`.
+        """
+        cmd, out, err = self._capture()
+        try:
+            process = await cmd.aexec()
+        except ErrorReturnCode as error:
+            raise self._with_stderr(error, err) from None
+        assert process.returncode is not None
+        return ProcessOutput(out.getvalue(), err.getvalue(), process.returncode)
 
     async def apipe(self, other: Command) -> AsyncProcess:
         """Run this command and pipe its stdout directly into `other`'s stdin using

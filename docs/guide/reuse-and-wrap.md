@@ -19,7 +19,6 @@ base.copy().args("gc").exec()
 ## Wrap a binary into a typed API
 
 ```python
-from io import StringIO
 from pathlib import Path
 from proclet import Bind, Command
 
@@ -33,9 +32,7 @@ class Git(Bind):
         return self._command("log", "--oneline", *refs)
 
     def current_branch(self) -> str:
-        out = StringIO()
-        self._command("branch", "--show-current").stdout(out).exec()
-        return out.getvalue().strip()
+        return self._command("branch", "--show-current").output().stdout.strip()
 
 
 git = Git(Path("repo")).nice(10)

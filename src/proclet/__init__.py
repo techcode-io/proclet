@@ -8,6 +8,7 @@ from proclet.process import (
     Command,
     Process,
     ProcessObserver,
+    ProcessOutput,
     SyncProcess,
 )
 from proclet.redirect import (
@@ -29,6 +30,7 @@ __all__ = [
     "PathCmd",
     "Process",
     "ProcessObserver",
+    "ProcessOutput",
     "RedirectIn",
     "RedirectOut",
     "SyncProcess",

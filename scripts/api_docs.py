@@ -30,6 +30,7 @@ CONFIG: Final[ConfigDict] = {
         "PathCmd",
         "strip_redirect",
         "ProcessObserver",
+        "ProcessOutput",
         "CommandNotFound",
         "ErrorReturnCode",
         "TimeoutException",

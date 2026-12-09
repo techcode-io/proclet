@@ -13,7 +13,6 @@ operation (env, cwd, user, priority, observers), and `self._command(...)` builds
 ```python
 import json
 from dataclasses import dataclass
-from io import StringIO
 from pathlib import Path
 from proclet import Bind, Command
 
@@ -35,10 +34,11 @@ class Kubectl(Bind):
 
     def pods(self) -> list[Pod]:
         """Run the command and return a parsed result."""
-        out = StringIO()
-        self._kubectl("get", "pods", "-o", "json").stdout(out).exec()
-        items = json.loads(out.getvalue())["items"]
-        return [Pod(item["metadata"]["name"], item["status"]["phase"]) for item in items]
+        out = self._kubectl("get", "pods", "-o", "json").output().stdout
+        items = json.loads(out)["items"]
+        return [
+            Pod(item["metadata"]["name"], item["status"]["phase"]) for item in items
+        ]
 
     def apply(self, manifest: Path) -> None:
         self._kubectl("apply", "-f", str(manifest)).exec()

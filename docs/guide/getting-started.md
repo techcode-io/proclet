@@ -32,13 +32,11 @@ pipenv install proclet
 
 ```python
 import asyncio
-from io import StringIO
 from proclet import Command
 
 # Run a command and capture its output.
-out = StringIO()
-Command("git").args("rev-parse", "HEAD").stdout(out).timeout(10).exec()
-print(out.getvalue().strip())
+head = Command("git").args("rev-parse", "HEAD").timeout(10).output()
+print(head.stdout.strip())
 
 # Chain commands through raw OS pipes, no shell involved.
 Command("git").args("log", "--format=%an").pipe(

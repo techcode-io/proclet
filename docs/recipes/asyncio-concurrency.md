@@ -16,7 +16,9 @@ import asyncio
 async def uptime(host: str, limit: asyncio.Semaphore) -> str:
     async with limit:
         process = await asyncio.create_subprocess_exec(
-            "ssh", host, "uptime",
+            "ssh",
+            host,
+            "uptime",
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
@@ -44,15 +46,13 @@ async def main(hosts: list[str]) -> None:
 
 ```python
 import asyncio
-from io import StringIO
 from proclet import Command
 
 
 async def uptime(ssh: Command, host: str, limit: asyncio.Semaphore) -> str:
-    out = StringIO()
     async with limit:
-        await ssh.copy().args(host, "uptime").stdout(out).aexec()
-    return out.getvalue().strip()
+        result = await ssh.copy().args(host, "uptime").aoutput()
+    return result.stdout.strip()
 
 
 async def main(hosts: list[str]) -> None:
@@ -65,10 +65,11 @@ async def main(hosts: list[str]) -> None:
         print(host, result)
 ```
 
-- `aexec()` takes the same configuration as `exec()`: redirects, timeout, exit codes, env.
+- `aoutput()` captures stdout and stderr; it takes the same configuration as `exec()`:
+  timeout, exit codes, env.
 - `ssh` is looked up on `PATH` once in `main()`; each host runs its own `copy()` of it.
-- A failure raises `ErrorReturnCode`, a timeout `TimeoutException` (after terminating the
-  process), and `gather(..., return_exceptions=True)` collects them per host.
+- A failure raises `ErrorReturnCode` carrying the host's stderr, like the `RuntimeError`
+  above; a timeout raises `TimeoutException` (after terminating the process), and `gather(..., return_exceptions=True)` collects them per host.
 - Cancelling the awaiting task terminates the process too, so an `asyncio.timeout(...)`
   around the whole batch leaves nothing running behind.
 - Output can be streamed instead of collected: `.stdout(lambda line: ...)` is called for

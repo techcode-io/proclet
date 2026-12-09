@@ -9,7 +9,7 @@ from asyncio import Queue as AsyncQueue
 from io import BytesIO, StringIO
 from pathlib import Path
 from queue import Queue
-from typing import Callable
+from typing import Callable, Final
 
 import pytest
 
@@ -21,6 +21,7 @@ from proclet import (
     ErrorReturnCode,
     PathCmd,
     Process,
+    ProcessOutput,
     TimeoutException,
 )
 from proclet._platform import low_priority_hook, priority_creationflags
@@ -343,6 +344,14 @@ class TestCommand:
         assert err.exit_code == 42
         assert "mycmd" in str(err)
         assert "42" in str(err)
+        assert err.stderr is None
+        assert str(err) == "Command 'mycmd' returned exit code 42"
+
+    def test_error_return_code_with_stderr(self) -> None:
+        err = ErrorReturnCode(cmd="mycmd", exit_code=1, stderr="boom\n")
+        assert err.stderr == "boom\n"
+        assert str(err) == "Command 'mycmd' returned exit code 1: boom"
+        assert str(ErrorReturnCode("mycmd", 1, stderr=" \n")).endswith("code 1")
 
     def test_exec_raises_timeout_exception(self) -> None:
         cmd = sleep(10).timeout(1)
@@ -728,6 +737,65 @@ class TestCommand:
         cmd.stdout(lines.append)
         await cmd.aexec()
         assert Path("".join(lines).strip()).samefile(tmp_path)
+
+
+_BOTH_STREAMS: Final[tuple[str, ...]] = (
+    "sys.stdout.write('out\\n')",
+    "sys.stderr.write('err\\n')",
+)
+
+
+class TestOutput:
+    def test_output_captures_both_streams(self) -> None:
+        result = py(*_BOTH_STREAMS).output()
+        assert result == ProcessOutput(stdout="out\n", stderr="err\n", exit_code=0)
+
+    def test_output_returns_ok_exit_code(self) -> None:
+        result = py("sys.exit(3)").ok_exit_codes(0, 3).output()
+        assert result.exit_code == 3
+
+    def test_output_feeds_stdin(self) -> None:
+        assert cat().stdin("payload").output().stdout == "payload"
+
+    def test_output_failure_carries_stderr(self) -> None:
+        cmd = py("sys.stderr.write('bad things')", "sys.exit(2)")
+        with pytest.raises(ErrorReturnCode) as exc_info:
+            cmd.output()
+        assert exc_info.value.exit_code == 2
+        assert exc_info.value.stderr == "bad things"
+        assert "bad things" in str(exc_info.value)
+
+    def test_output_timeout(self) -> None:
+        with pytest.raises(TimeoutException):
+            sleep(10).timeout(1).output()
+
+    def test_output_leaves_command_untouched(self) -> None:
+        out = StringIO()
+        cmd = py(*_BOTH_STREAMS).stdout(out)
+        assert cmd.output().stdout == "out\n"
+        assert cmd.stdout() is out
+        assert cmd.stderr() is None
+        assert out.getvalue() == ""
+        cmd.exec()
+        assert out.getvalue() == "out\n"
+
+    async def test_aoutput_captures_both_streams(self) -> None:
+        result = await py(*_BOTH_STREAMS).aoutput()
+        assert result == ProcessOutput(stdout="out\n", stderr="err\n", exit_code=0)
+
+    async def test_aoutput_returns_ok_exit_code(self) -> None:
+        result = await py("sys.exit(3)").ok_exit_codes(0, 3).aoutput()
+        assert result.exit_code == 3
+
+    async def test_aoutput_feeds_stdin(self) -> None:
+        assert (await cat().stdin("payload").aoutput()).stdout == "payload"
+
+    async def test_aoutput_failure_carries_stderr(self) -> None:
+        cmd = py("sys.stderr.write('bad things')", "sys.exit(2)")
+        with pytest.raises(ErrorReturnCode) as exc_info:
+            await cmd.aoutput()
+        assert exc_info.value.exit_code == 2
+        assert exc_info.value.stderr == "bad things"
 
 
 class TestCommandPipe:

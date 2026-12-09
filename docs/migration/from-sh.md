@@ -25,7 +25,7 @@ for and you don't need Windows, it remains a fine choice.
 
 | `sh` | `proclet` |
 |---|---|
-| `sh.git("status")` returns stdout as `str` | `Command("git").args("status").stdout(out).exec()`, with `out = StringIO()` |
+| `sh.git("status")` returns stdout as `str` | `Command("git").args("status").output().stdout` |
 | `sh.Command("/opt/bin/tool")` | `Command(Path("/opt/bin/tool"))` |
 | `_ok_code=[0, 2]` | `.ok_exit_codes(0, 2)` |
 | `_timeout=10` | `.timeout(10)` |
@@ -47,24 +47,17 @@ for and you don't need Windows, it remains a fine choice.
 
 ## Getting output back
 
-`sh` returns stdout as a string. In `proclet`, output goes where you send it, so collect it
-in a `StringIO`. If your code does this a lot, a three-line helper brings back the `sh` feel:
+`sh` returns stdout as a string. In `proclet`, `output()` returns the captured stdout,
+stderr and exit code:
 
 ```python
-from io import StringIO
 from proclet import Command
 
-
-def output(cmd: Command) -> str:
-    out = StringIO()
-    cmd.stdout(out).exec()
-    return out.getvalue()
-
-
-branch = output(Command("git").args("branch", "--show-current")).strip()
+branch = Command("git").args("branch", "--show-current").output().stdout.strip()
 ```
 
-Unless redirected, `proclet` discards output and reads stdin from the null device.
+`exec()` sends output where you redirect it; unless redirected, `proclet` discards output
+and reads stdin from the null device.
 
 ## Errors
 
@@ -82,19 +75,17 @@ except sh.ErrorReturnCode as err:
 
 ```python
 # proclet
-from io import StringIO
 from proclet import Command, ErrorReturnCode
 
-errors = StringIO()
 try:
-    Command("make").args("build").stderr(errors).exec()
+    Command("make").args("build").output()
 except ErrorReturnCode as err:
-    print(err.exit_code, errors.getvalue())
+    print(err.exit_code, err.stderr)
 ```
 
 - `sh` raises a subclass per exit code (`ErrorReturnCode_2`...) and attaches the captured
-  `stdout`/`stderr`. `proclet` raises `ErrorReturnCode` with `exit_code` and `cmd`: capture
-  the streams you need with a redirect.
+  `stdout`/`stderr`. `proclet` raises `ErrorReturnCode` with `exit_code` and `cmd`, plus
+  the decoded `stderr` when run with `output()` (`None` with `exec()`).
 - `sh.CommandNotFound` is raised when the command is looked up; `proclet` raises
   `CommandNotFound` when the `Command` is built (for a name) or run (for a `Path`).
 
