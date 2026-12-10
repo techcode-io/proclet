@@ -10,7 +10,9 @@ No runtime dependencies - keep it that way.
 
 ## Commands
 - `uv run poe test` - run full test suite (`pytest tests`, `asyncio_mode = "auto"`)
-- `uv run poe lint` - `ruff check src/proclet`
+- `uv run poe lint` - `ruff check src/proclet`, then checks the whole project is formatted as `fmt` leaves it
+  (`ruff check --select I`, `ruff format --check`, README examples included), then
+  `ty check src/proclet` (`python-platform = "all"`)
 - `uv run poe fmt` - `ruff check --select I --fix` + `ruff format`
 - `uv run poe env:configure` - install pre-commit hooks (ruff, LF line endings, gitlint)
 - Lint only covers `src/proclet`; ruff run over `scripts/` or `tests/` reports a few

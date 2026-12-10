@@ -22,7 +22,7 @@ You need [Python](https://www.python.org/downloads/) 3.12 or newer and [uv](http
 
 | Task | Command | What it does |
 |---|---|---|
-| Lint | `uv run poe lint` | Lints the project code with `ruff`. |
+| Lint | `uv run poe lint` | Lints the project code with `ruff`, checks the whole project is formatted as `poe fmt` leaves it, and type checks the code with `ty`. |
 | Format | `uv run poe fmt` | Formats the project code with `ruff`, including the Python examples of the README. |
 | Test | `uv run poe test` | Runs the test suite with `pytest`. |
 

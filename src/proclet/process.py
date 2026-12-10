@@ -574,9 +574,12 @@ class Command:
         """
         if needs_forwarding(redirect):
             return subprocess.PIPE
+        fileno = getattr(redirect, "fileno", None)
+        if fileno is None:
+            return subprocess.DEVNULL
         try:
-            return redirect.fileno()
-        except (OSError, AttributeError):
+            return fileno()
+        except OSError:
             return subprocess.DEVNULL
 
     def _popen(
@@ -1073,7 +1076,8 @@ class Command:
             the opened file for a `Path`, otherwise see `_redirect_fd`.
         """
         if isinstance(redirect, Path):
-            return await asyncio.to_thread(redirect.open, "wb")
+            path = redirect
+            return await asyncio.to_thread(lambda: path.open("wb"))
         return Command._redirect_fd(redirect)
 
     async def _apopen(
@@ -1309,15 +1313,15 @@ class Command:
         """
         try:
             try:
-                await asyncio.wait_for(process.wait(), timeout=timeout)
+                exit_code = await asyncio.wait_for(process.wait(), timeout=timeout)
             except TimeoutError as err:
                 assert timeout is not None
                 raise TimeoutException(timeout=timeout, cmd=full_cmd) from err
 
             await gather(*io_tasks)
 
-            if Command._is_failure(process.returncode, ok_exit_codes):
-                raise ErrorReturnCode(cmd=full_cmd, exit_code=process.returncode)
+            if Command._is_failure(exit_code, ok_exit_codes):
+                raise ErrorReturnCode(cmd=full_cmd, exit_code=exit_code)
         finally:
             await Command._acleanup(process, io_tasks, opened_files, observers)
 
