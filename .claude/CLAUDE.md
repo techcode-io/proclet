@@ -64,9 +64,10 @@ No runtime dependencies - keep it that way.
 
 ## CI and release
 - `.github/workflows/ci.yml`: push to `main` + PRs, three chained jobs (`needs`): `lint` (ubuntu,
-  `uv sync --locked` + `uv run poe lint`), `test` (matrix ubuntu/macos/windows x Python
-  3.12 to 3.15, `uv sync --locked` + `uv run poe test`) and `build` (ubuntu/3.12, `uv build`,
-  uploads the `dist` artifact). Keep `uv.lock` committed and in sync.
+  `uv sync --locked` + `uv run poe lint`), `test` (matrix ubuntu/windows x Python
+  3.12 to 3.15, macOS only on 3.12 and 3.15 as its runners are scarce,
+  `uv sync --locked` + `uv run poe test`) and `build` (ubuntu/3.12, `uv build`, uploads the `dist` artifact).
+  A new push to a PR cancels its in-flight run. Keep `uv.lock` committed and in sync.
 - Trusted actions (`actions/*`, `techcode-io/github-actions/*`) are pinned by major tag
   (`actions/checkout@v7`, `techcode-io/github-actions/setup-uv@setup-uv/v1`). Other
   third-party actions stay pinned by commit SHA with the version in a trailing comment
