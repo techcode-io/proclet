@@ -28,6 +28,7 @@
 - [Changelog](https://github.com/techcode-io/proclet/blob/main/CHANGELOG.md)
 - [Issues](https://github.com/techcode-io/proclet/issues)
 - [Contact](mailto:adrien.mannocci@gmail.com)
+- [Maintained by techcode.io](https://techcode.io)
 
 ## :rocket: Quick start
 
