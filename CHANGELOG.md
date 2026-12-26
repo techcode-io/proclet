@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-26
+
 ### Fixed
 
 - `exec()`, `output()`, `pipe()` and `pipeline()` no longer read forwarded output (callables,
@@ -65,7 +67,8 @@ First public release.
 - Support for Python 3.12 and 3.13 on Linux, macOS and Windows, with no runtime
   dependency.
 
-[Unreleased]: https://github.com/techcode-io/proclet/compare/0.2.0...HEAD
+[Unreleased]: https://github.com/techcode-io/proclet/compare/0.2.1...HEAD
+[0.2.1]: https://github.com/techcode-io/proclet/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/techcode-io/proclet/compare/0.1.2...0.2.0
 [0.1.2]: https://github.com/techcode-io/proclet/compare/0.1.1...0.1.2
 [0.1.1]: https://github.com/techcode-io/proclet/compare/0.1.0...0.1.1
