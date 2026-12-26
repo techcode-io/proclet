@@ -6,7 +6,7 @@ import subprocess
 import sys
 import threading
 from asyncio import Queue as AsyncQueue
-from io import BytesIO, StringIO
+from io import BytesIO, RawIOBase, StringIO
 from pathlib import Path
 from queue import Queue
 from typing import Callable, Final
@@ -65,6 +65,21 @@ class _RecordingObserver:
 
     def on_exit(self, process: Process) -> None:
         self.exited.append(process)
+
+
+class _CountingRaw(RawIOBase):
+    """Raw stream counting its reads, each one a syscall on a real pipe."""
+
+    def __init__(self, data: bytes) -> None:
+        self._data = BytesIO(data)
+        self.reads = 0
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer: memoryview) -> int:
+        self.reads += 1
+        return self._data.readinto(buffer)
 
 
 class _FdWriter:
@@ -385,6 +400,31 @@ class TestCommand:
         cmd.stdout(lines.append)
         cmd.exec()
         assert any("hello world" in line for line in lines)
+
+    def test_exec_forwards_lines_while_running(self) -> None:
+        stdin: Queue[bytes | str | None] = Queue()
+        lines: list[str] = []
+
+        def on_line(line: str) -> None:
+            lines.append(line)
+            # The child only goes on once its first line got here.
+            stdin.put("go\n" if len(lines) == 1 else None)
+
+        py(
+            "print('first', flush=True)",
+            "print(sys.stdin.readline().strip(), flush=True)",
+        ).stdin(stdin).stdout(on_line).timeout(30).exec()
+        assert lines == ["first\n", "go\n"]
+
+    def test_forwarded_stream_is_read_in_chunks(self) -> None:
+        source = _CountingRaw(b"line\n" * 1000)
+        lines: list[str] = []
+        thread = true()._handle_stream(source, lines.append)  # type: ignore[arg-type]
+        assert thread is not None
+        thread.join(timeout=30)
+        assert lines == ["line\n"] * 1000
+        assert source.reads < 100
+        assert source.closed
 
     def test_exec_stderr_to_callable(self) -> None:
         lines: list[str] = []

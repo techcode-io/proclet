@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `exec()`, `output()`, `pipe()` and `pipeline()` no longer read forwarded output (callables,
+  `StringIO`/`BytesIO`) one byte at a time, which made large outputs very slow.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added

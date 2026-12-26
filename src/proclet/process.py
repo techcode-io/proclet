@@ -11,10 +11,10 @@ import sys
 from asyncio import Task, create_task, gather
 from collections.abc import AsyncIterator, Iterator, Sequence
 from contextlib import suppress
-from io import StringIO
+from io import BufferedReader, RawIOBase, StringIO
 from pathlib import Path
 from threading import Thread
-from typing import IO, NamedTuple, Protocol, Self, overload
+from typing import IO, NamedTuple, Protocol, Self, cast, overload
 
 from proclet._io import close
 from proclet._platform import low_priority_hook, priority_creationflags, require_os
@@ -671,14 +671,18 @@ class Command:
         if stream is None or target is None or not needs_forwarding(target):
             return None
 
+        # `bufsize=0` pipes are raw: their `readline()` makes one syscall per byte.
+        # Buffered reads still return as soon as a line is available.
+        reader = BufferedReader(cast(RawIOBase, stream))
+
         def forward() -> None:
             try:
-                for line in iter(stream.readline, b""):
+                for line in iter(reader.readline, b""):
                     dispatch_line(target, line)
             except (OSError, ValueError):
                 pass
             finally:
-                stream.close()
+                reader.close()
 
         thread = Thread(target=forward, daemon=True)
         thread.start()
