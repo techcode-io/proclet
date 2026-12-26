@@ -44,6 +44,7 @@ Command("make").args("build").stdout(Path("build.log")).stderr(
 
 - `stdout(...)` and `stderr(...)` accept a `Path` (truncated, then written), a file object (text or binary, including `StringIO`/`BytesIO`) or a callable.
 - A callable receives each decoded line as it is produced, newline included: `strip_redirect(...)` wraps one to drop it, which suits loggers.
+- Lines arriving late, all at once? The command is [buffering its output](/recipes/stream-output-to-logger#lines-arrive-late-or-all-at-once).
 - `inherit()` wires stdin, stdout and stderr to the current process; `inherit_out()` only stdout and stderr, and `inherit_out(if_unset=True)` only the ones not redirected yet.
 
 ## Feed stdin

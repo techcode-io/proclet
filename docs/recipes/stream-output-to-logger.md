@@ -59,9 +59,34 @@ log = logging.getLogger(__name__)
 ```
 
 - `stdout(...)` and `stderr(...)` accept any callable taking a `str`: it is called once per
-  line, as soon as the line is written. Lines are decoded as UTF-8, invalid bytes replaced.
+  line, as soon as the command flushes it. Lines are decoded as UTF-8, invalid bytes replaced.
 - Lines keep their trailing newline; `strip_redirect(...)` removes it, which suits loggers.
 - A non-zero exit code raises `ErrorReturnCode`, after every line has been forwarded.
+
+## Lines arrive late or all at once
+
+Many programs, Python ones included, buffer their stdout when it is a pipe rather than a
+terminal: the lines stay inside the child until its buffer fills up or it exits, where neither
+`subprocess` nor `proclet` can see them. Ask the program to flush instead. For Python, set
+`PYTHONUNBUFFERED` (or pass `-u` to the interpreter):
+
+```python
+import logging
+from proclet import Command, EnvCmd, strip_redirect
+
+log = logging.getLogger(__name__)
+
+env = EnvCmd.inherit().add({"PYTHONUNBUFFERED": "1"}).build()
+(
+    Command("pip")
+    .args("install", "-r", "requirements.txt")
+    .env(env)
+    .stdout(strip_redirect(log.info))
+    .exec()
+)
+```
+
+Other programs may have their own option, such as `grep --line-buffered`.
 
 ## Going further
 
