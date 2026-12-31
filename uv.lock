@@ -40,16 +40,16 @@ wheels = [
 
 [[package]]
 name = "griffe2md"
-version = "1.5.1"
+version = "1.5.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "griffelib" },
     { name = "jinja2" },
     { name = "mdformat" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fd/28/588e886370cb55d351895c86e5b9574293769a902b7f722d341f08d357d2/griffe2md-1.5.1.tar.gz", hash = "sha256:6ccf7ed1db2955c70b88eabf404f4f6a2c632d50790157fc3d3b7d269017dffd", size = 50114, upload-time = "2026-10-06T09:10:33.521Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/45/59/13a4134a094e87bcd933ad0bcb23a4553b229404b6db84fa5bad8a19fb38/griffe2md-1.5.2.tar.gz", hash = "sha256:6627bea56d981b8021fb485019c286d52c1a0798d21d3dbab789722a101cd575", size = 55898, upload-time = "2026-12-21T20:00:17.346Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/98/d3/c45c4e97e10b8ec466d472a35f10a651080ddec636dc805599a305f5d4ac/griffe2md-1.5.1-py3-none-any.whl", hash = "sha256:74ef2ed31926b241186f7c4c5f3f30725e4579468717d4c4f7f1565b41f40f8a", size = 37338, upload-time = "2026-10-06T09:10:32.153Z" },
+    { url = "https://files.pythonhosted.org/packages/8a/39/925a830e6796e3d7a52e253abb13327f2e993f78ab72538563ed3a9fdb05/griffe2md-1.5.2-py3-none-any.whl", hash = "sha256:7854dfebbac07cab6e96905cb998b66e8d9fd12ef84507671a9b5c7d96c8761d", size = 39378, upload-time = "2026-12-21T19:59:19.297Z" },
 ]
 
 [[package]]
